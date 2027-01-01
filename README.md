@@ -13,3 +13,6 @@ Same `daily-performance-v1` storage key for backward compatibility on same origi
 
 ## Development
 Use GitHub as the shared source, not chat attachments. Start Claude Code inside this folder (`claude`) and review changes before committing. See AGENTS.md. Run `node test_nutrition.cjs` for offline nutrition unit tests. `python test_tracker.py` is a browser smoke test using a mocked USDA response; it requires Playwright and Chromium and was blocked by the build environment browser policy. Live API, browser interactions, PWA installation and iPhone Safari require manual testing.
+
+## V2.1 data protection
+Unreadable or newer-format data is never overwritten without confirmation; editing pauses and the original can be exported. Restore validates the whole file and keeps the replaced data as a copy. On each release, bump `CACHE` in `sw.js` and keep the `app` meta tag in `index.html`. Run `python test_data_protection.py` (Playwright, Chromium and git history) as well as the other two tests.
