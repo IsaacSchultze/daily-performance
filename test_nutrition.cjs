@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const src=js.slice(js.indexOf('const foodDialog='),js.indexOf("$('openFood').onclick="));
+const nodes={foodDialog:{},portionQty:{value:'2'},portionUnit:{value:'serving'}};
+const context=vm.createContext({$:id=>nodes[id],selected:'2027-01-01',state:{},console});
+vm.runInContext(src,context);
+vm.runInContext(`
+  if(localMatches('fruit loops')[0].id!=='froot') throw Error('alias search');
+  if(staples.some(f=>!validFood(f))) throw Error('invalid starter data');
+  chosen=staples[0];
+  if(portion().cal!==260 || portion().c!==68) throw Error('serving conversion');
+  $('portionUnit').value='g'; $('portionQty').value='39';
+  if(portion().cal!==130) throw Error('gram conversion');
+  let item=convertUSDA({fdcId:123,description:'Test cereal',servingSize:40,servingSizeUnit:'g',foodNutrients:[{nutrientId:1008,unitName:'KCAL',value:400},{nutrientId:1003,unitName:'G',value:10},{nutrientId:1005,unitName:'G',value:80},{nutrientId:1004,unitName:'G',value:5}]});
+  if(item.values.cal!==160||item.values.p!==4||item.values.c!==32||item.values.f!==2) throw Error('USDA conversion');
+  if(convertUSDA({fdcId:1,description:'incomplete',foodNutrients:[]})!==null) throw Error('missing nutrients');
+  draft=[{cal:130,p:2,c:34,f:1.5},{cal:160,p:4,c:32,f:2}];
+  if(sumDraft().cal!==290 || sumDraft().p!==6) throw Error('meal total');
+`,context);
+console.log('PASS: starter validation, spelling alias, serving and gram conversion, USDA fixture, missing nutrients, meal totals.');
