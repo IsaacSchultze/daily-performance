@@ -1,0 +1,24 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const js=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+const src=js.slice(js.indexOf('const foodDialog='),js.indexOf("if('serviceWorker' in navigator"));
+const make=()=>({value:'',textContent:'',children:[],classList:{add(){},remove(){}},replaceChildren(...args){this.children=args;if(this.tag==='select')this.value=''},append(...args){if(this.tag==='select'&&!this.children.length&&args.length)this.value=args[0].value;this.children.push(...args)},showModal(){this.open=true},close(){this.open=false},addEventListener(){},scrollIntoView(){},setAttribute(){},click(){this.onclick?.()}});
+const nodes={}, $=id=>nodes[id]??=Object.assign(make(),{tag:id==='portionUnit'?'select':''}), state={logs:{'2027-01-01':{meals:[]}}};
+const context=vm.createContext({$,state,selected:'2027-01-01',locked:'',conflict:false,externalChange:()=>false,clone:x=>JSON.parse(JSON.stringify(x)),el:(tag,txt)=>Object.assign(make(),{tag,textContent:txt||''}),log:(day,create)=>state.logs[day]??(create?(state.logs[day]={meals:[]}):{meals:[]}),save:()=>true,render:()=>{},confirm:()=>true,alert:()=>{throw Error('unexpected alert')},URL,URLSearchParams,AbortController,setTimeout,clearTimeout,fetch:async()=>({ok:false,status:429})});
+vm.runInContext(src,context);
+const run=code=>vm.runInContext(code,context);
+(async()=>{
+ run(`if(localMatches('whole milk')[0].id!=='milkwhole')throw Error('missing milk'); if(localMatches('mixed berries')[0].id!=='mixedberries')throw Error('missing berries');`);
+ await run(`searchFood('mixed berries')`);assert.match($('searchStatus').textContent,/429.*offline match/);assert.ok($('foodResults').children.length>0);
+ run(`openBuilder(selected);$('builderName').value='Smoothie';chooseFood(staples.find(x=>x.id==='milkwhole'));$('addIngredient').onclick();$('logBuilder').onclick()`);
+ assert.equal(state.logs['2027-01-01'].meals.length,1);assert.equal(state.logs['2027-01-01'].meals[0].cal,149);
+ run(`openBuilder(selected,0);chooseFood(staples.find(x=>x.id==='mixedberries'));$('addIngredient').onclick();$('logBuilder').onclick()`);
+ assert.equal(state.logs['2027-01-01'].meals.length,1);assert.equal(state.logs['2027-01-01'].meals[0].cal,219);assert.equal(state.logs['2027-01-01'].meals[0].ingredients.length,2);
+ run(`openBuilder(selected,0);draft=[];closeBuilder()`);assert.equal(state.logs['2027-01-01'].meals[0].cal,219);
+ state.logs['2027-01-01'].meals.push({name:'Manual smoothie',cal:200,p:20,c:15,f:6});
+ run(`openBuilder(selected,1);chooseFood(staples.find(x=>x.id==='mixedberries'));$('addIngredient').onclick();$('logBuilder').onclick()`);
+ assert.equal(state.logs['2027-01-01'].meals.length,2);assert.equal(state.logs['2027-01-01'].meals[1].cal,270);
+ run(`openBuilder(selected,0);conflict=true;$('logBuilder').onclick()`);assert.match($('builderStatus').textContent,/Editing paused/);assert.equal(state.logs['2027-01-01'].meals.length,2);
+ run(`conflict=false;state.logs[selected].meals[0]=clone(state.logs[selected].meals[0]);$('logBuilder').onclick()`);assert.match($('builderStatus').textContent,/original meal changed/);
+ console.log('PASS: local milk and berries, HTTP 429 fallback, add/edit without duplication, cancel, manual totals, storage conflict and stale edit protection.');
+})().catch(e=>{console.error(e);process.exitCode=1});

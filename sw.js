@@ -1,5 +1,5 @@
 // Bump CACHE on every release so installed copies are told to reload.
-const CACHE='performance-v2-2';
+const CACHE='performance-v2-2a';
 const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const urls=ASSETS.map(a=>new URL(a,self.location).href);
 
