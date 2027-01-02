@@ -16,3 +16,6 @@ Use GitHub as the shared source, not chat attachments. Start Claude Code inside 
 
 ## V2.1 data protection
 Unreadable or newer-format data is never overwritten without confirmation; editing pauses and the original can be exported. Restore validates the whole file and keeps the replaced data as a copy. On each release, bump `CACHE` in `sw.js` and keep the `app` meta tag in `index.html`. Run `python test_data_protection.py` (Playwright, Chromium and git history) as well as the other two tests.
+
+## V2.2 tracking accuracy
+Unknown nutrients are stored as 0 plus an `unknown` list, shown as `?` or `≥`, and never counted as in range. Estimated calories carry `estimated`. Personal foods are in `library` and are included in backups. Add synonyms or misspellings in `FOOD_SYNONYMS` and `SPELLING` in `index.html`. Open Food Facts (ODbL) is queried only when its button is tapped. Run `python test_tracking_v22.py` with the other tests.
