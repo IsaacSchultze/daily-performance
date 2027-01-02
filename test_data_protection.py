@@ -41,6 +41,7 @@ def reset_site():
     for f in ['index.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']:
         shutil.copy(ROOT / f, SITE / f)
         touch(f)
+    shutil.copytree(ROOT / 'vendor', SITE / 'vendor', dirs_exist_ok=True)
 
 server = ThreadingHTTPServer(('localhost', 0), partial(Handler, directory=str(SITE)))
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -205,10 +206,23 @@ def test_upgrade_from_v2_0_replaces_old_cache(b):
     a = App(b, V1); install(a)
     a.js("caches.open('performance-other-app')")
     reset_site(); a.js('navigator.serviceWorker.getRegistration().then(r=>r.update())')
-    a.page.wait_for_function("caches.keys().then(k=>!k.includes('performance-v2-1'))")
+    # wait_for_function does not await promises, so poll: the old cache goes only when the new worker activates.
+    for _ in range(100):
+        if a.js("caches.keys().then(k=>!k.includes('performance-v2-1'))"): break
+        a.page.wait_for_timeout(100)
+    else: raise AssertionError('new worker did not activate')
+    # The new worker, not merely a new cache, must be in control before going offline.
+    for _ in range(100):
+        if a.js("navigator.serviceWorker.getRegistration().then(r=>!!r.active&&r.active.state==='activated'&&!r.installing&&!r.waiting&&navigator.serviceWorker.controller===r.active)"): break
+        a.page.wait_for_timeout(100)
+    else: raise AssertionError('new worker is not the active controller')
+    assert sorted(a.js('caches.keys()')) == ['performance-other-app', 'performance-v2-4']
     MODE['v'] = 'down'; a.page.reload()
-    assert a.page.locator('#alert').count() == 1 and a.stored() is not None
-    assert 'performance-other-app' in a.js('caches.keys()')
+    assert a.page.inner_text('.eyebrow') == 'PERSONAL PERFORMANCE / V2.3', a.page.inner_text('.eyebrow')
+    assert json.loads(a.stored())['logs'] == json.loads(V1)['logs']  # V2.0 rewrites the text on load
+    assert a.js('!!navigator.serviceWorker.controller')
+    assert a.js('typeof window.ZXing') == 'undefined'
+    assert a.js("new Promise((ok,no)=>{const s=document.createElement('script');s.src='./vendor/zxing-0.23.0.min.js';s.onload=()=>ok(typeof ZXing.MultiFormatReader);s.onerror=()=>no(Error('decoder unavailable offline'));document.head.append(s)})") == 'function'
 
 def test_open_page_is_told_about_update(b):
     reset_site(); a = App(b); install(a)

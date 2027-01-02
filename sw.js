@@ -1,6 +1,6 @@
 // Bump CACHE on every release so installed copies are told to reload.
-const CACHE='performance-v2-3';
-const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='performance-v2-4';
+const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./vendor/zxing-0.23.0.min.js'];
 const urls=ASSETS.map(a=>new URL(a,self.location).href);
 
 self.addEventListener('install',event=>event.waitUntil(

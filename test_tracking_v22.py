@@ -153,7 +153,7 @@ def test_old_data_still_loads(b):
     for raw in [V1, V2]:
         a = app(b, raw); assert a.stored() == raw and not a.page.is_visible('#alert')
 def test_versions(b):
-    assert "performance-v2-3" in (ROOT / 'sw.js').read_text() and 'V2.2' in (ROOT / 'index.html').read_text()
+    assert "performance-v2-4" in (ROOT / 'sw.js').read_text() and 'V2.3' in (ROOT / 'index.html').read_text()
 
 def test_stale_recent_does_not_hide_corrected_result(b):
     old = {'id': 'usda-1', 'name': 'Test drink', 'category': '', 'grams': 100, 'serving': '100 g reference', 'source': 'USDA FoodData Central · Branded',
