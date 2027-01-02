@@ -19,3 +19,6 @@ Unreadable or newer-format data is never overwritten without confirmation; editi
 
 ## V2.2 tracking accuracy
 Unknown nutrients are stored as 0 plus an `unknown` list, shown as `?` or `≥`, and never counted as in range. Estimated calories carry `estimated`. Personal foods are in `library` and are included in backups. Add synonyms or misspellings in `FOOD_SYNONYMS` and `SPELLING` in `index.html`. Open Food Facts (ODbL) is queried only when its button is tapped. Run `python test_tracking_v22.py` with the other tests.
+
+## V2.3 fast logging
+Barcodes are decoded on the device with `vendor/zxing-0.23.0.min.js` (`@zxing/library` 0.23.0, Apache-2.0, license alongside). A remembered USDA key lives in its own `dp-usda-key` storage entry and is never exported. Ingredients carry a `base` snapshot so quantities can be edited without consulting the library. Run `python test_fast_logging.py` with the other tests.
